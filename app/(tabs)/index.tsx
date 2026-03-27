@@ -6,8 +6,36 @@ import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Link } from 'expo-router';
+import { useEffect, useState } from 'react';
 
 export default function HomeScreen() {
+  const [healthStatus, setHealthStatus] = useState<'ok' | 'erro' | 'checando'>('checando')
+  const [lastCheck, setLastCheck] = useState<string | null>(null)
+
+  useEffect(() => {
+    const checkHealth = async () => {
+      try {
+        const response = await fetch(`http://192.168.0.63:8000/lumen/health`)
+        if (response.ok) {
+          setHealthStatus('ok')
+          console.log('[Health] Backend OK -', new Date().toLocaleTimeString())
+        } else {
+          setHealthStatus('erro');
+          console.warn('[Health] Backend retornou status:', response.status)
+        }
+      } catch (error) {
+        setHealthStatus('erro')
+        console.error('[Health] Falha ao conectar:', error)
+      } finally {
+        setLastCheck(new Date().toLocaleTimeString())
+      }
+    }
+
+    checkHealth()
+    const interval = setInterval(checkHealth, 2 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [])
+
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
@@ -18,61 +46,19 @@ export default function HomeScreen() {
         />
       }>
       <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
+        <ThemedText type="title">Falaí pai</ThemedText>
         <HelloWave />
       </ThemedView>
       <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
+        <ThemedText type="subtitle">Status do backend</ThemedText>
         <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
+          {healthStatus === 'ok' && '🟢 Backend online'}
+          {healthStatus === 'erro' && '🔴 Backend offline ou inacessível'}
+          {healthStatus === 'checando' && '🟡 Verificando...'}
         </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
+        {lastCheck && (
+          <ThemedText>Último check: {lastCheck}</ThemedText>
+        )}
       </ThemedView>
     </ParallaxScrollView>
   );
